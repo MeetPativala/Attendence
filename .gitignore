@@ -1,0 +1,10 @@
+__pycache__/
+.venv/
+venv/
+.streamlit/secrets.toml
+output/
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.log
