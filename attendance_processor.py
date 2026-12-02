@@ -48,8 +48,20 @@ COMPANY_HOLIDAYS = {
 }
 DEFAULT_ATTENDANCE_FILL = PatternFill("solid", fgColor="FFFFFFFF")
 LWP_FILL = PatternFill("solid", fgColor="FFFF0000")
-LEAVE_FILL = PatternFill("solid", fgColor="FF00B050")
+LEAVE_FILL = PatternFill("solid", fgColor="FF92D050")
 HALF_DAY_FILL = PatternFill("solid", fgColor="FFFFFF00")
+HOLIDAY_FILL = PatternFill("solid", fgColor="FF00B0F0")
+SUNDAY_FILL = PatternFill("solid", fgColor="FFBFBFBF")
+ATTENDANCE_FILLS = {
+    "A": LWP_FILL,
+    "P": DEFAULT_ATTENDANCE_FILL,
+    "CL": LEAVE_FILL,
+    "HCL": LEAVE_FILL,
+    "SL": LEAVE_FILL,
+    "HD": HOLIDAY_FILL,
+    "H": HALF_DAY_FILL,
+    "S": SUNDAY_FILL,
+}
 HEADER_FILL = PatternFill("solid", fgColor="17324D")
 HEADER_FONT = Font(color="FFFFFF", bold=True)
 
@@ -385,12 +397,8 @@ def make_master(
             cell.value = marks[work_date]
             if work_date in mark_fills:
                 cell.fill = copy(mark_fills[work_date])
-            elif marks[work_date] == "H":
-                cell.fill = copy(HALF_DAY_FILL)
-            elif marks[work_date] in {"CL", "HCL", "SL"}:
-                cell.fill = copy(LEAVE_FILL)
             else:
-                cell.fill = copy(DEFAULT_ATTENDANCE_FILL)
+                cell.fill = copy(ATTENDANCE_FILLS[marks[work_date]])
 
         counts = defaultdict(float)
         for mark in marks.values():

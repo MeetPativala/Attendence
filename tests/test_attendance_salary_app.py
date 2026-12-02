@@ -220,13 +220,15 @@ class AttendanceSalaryAppTests(unittest.TestCase):
         self.assertEqual(ws["P3"].value, "H")
         self.assertEqual(ws["P3"].fill.fgColor.rgb, "FFFFFF00")
         self.assertEqual(ws["Q3"].value, "CL")
-        self.assertEqual(ws["Q3"].fill.fgColor.rgb, "FF00B050")
+        self.assertEqual(ws["Q3"].fill.fgColor.rgb, "FF92D050")
         self.assertEqual(ws["R3"].value, "HCL")
-        self.assertEqual(ws["R3"].fill.fgColor.rgb, "FF00B050")
+        self.assertEqual(ws["R3"].fill.fgColor.rgb, "FF92D050")
         self.assertEqual(ws["S3"].value, "SL")
-        self.assertEqual(ws["S3"].fill.fgColor.rgb, "FF00B050")
+        self.assertEqual(ws["S3"].fill.fgColor.rgb, "FF92D050")
         self.assertEqual(ws["T3"].value, "SL")
-        self.assertEqual(ws["T3"].fill.fgColor.rgb, "FF00B050")
+        self.assertEqual(ws["T3"].fill.fgColor.rgb, "FF92D050")
+        self.assertEqual(ws["G3"].fill.fgColor.rgb, "FFBFBFBF")
+        self.assertEqual(ws["W3"].fill.fgColor.rgb, "FF00B0F0")
         self.assertFalse(any(
             cell_range.min_row >= 3
             and cell_range.min_col >= 4
