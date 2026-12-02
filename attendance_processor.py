@@ -303,6 +303,20 @@ def add_roster_rows(ws: Any, employee_names: list[str]) -> None:
         ws.cell(row_number, 2).value = employee
 
 
+def clear_attendance_conditional_formatting(ws: Any, date_columns: list[tuple[int, date]]) -> None:
+    first_date_column = date_columns[0][0]
+    last_date_column = date_columns[-1][0]
+    for conditional_range in list(ws.conditional_formatting):
+        ranges = conditional_range.sqref.ranges
+        if ranges and all(
+            cell_range.min_row >= 3
+            and cell_range.min_col >= first_date_column
+            and cell_range.max_col <= last_date_column
+            for cell_range in ranges
+        ):
+            del ws.conditional_formatting[conditional_range.sqref]
+
+
 def make_master(
     master_path: Path,
     attendance_path: Path,
@@ -312,6 +326,7 @@ def make_master(
     wb = load_workbook(master_path)
     ws = wb.active
     date_columns = get_master_dates(ws)
+    clear_attendance_conditional_formatting(ws, date_columns)
     month = (date_columns[0][1].year, date_columns[0][1].month)
     presence = read_presence(attendance_path, month)
     leave_days = read_leave_days(leaves_path, month)

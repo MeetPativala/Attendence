@@ -4,6 +4,8 @@ from datetime import datetime
 from pathlib import Path
 
 from openpyxl import Workbook, load_workbook
+from openpyxl.formatting.rule import FormulaRule
+from openpyxl.styles import PatternFill
 
 from attendance_processor import (
     find_header_row,
@@ -201,6 +203,12 @@ class AttendanceSalaryAppTests(unittest.TestCase):
                 "Test Employee", leave_type, None, datetime(2026, 10, day),
                 datetime(2026, 10, day), days, None, None, "", "Approved", "Manager",
             ])
+        master = load_workbook(self.master_path)
+        master.active.conditional_formatting.add(
+            "D3:AH3",
+            FormulaRule(formula=['D3="SL"'], fill=PatternFill("solid", fgColor="FFFF0000")),
+        )
+        master.save(self.master_path)
         wb.save(self.leaves_path)
 
         output = self.root / "master-leave-marks.xlsx"
@@ -219,6 +227,13 @@ class AttendanceSalaryAppTests(unittest.TestCase):
         self.assertEqual(ws["S3"].fill.fgColor.rgb, "FF00B050")
         self.assertEqual(ws["T3"].value, "SL")
         self.assertEqual(ws["T3"].fill.fgColor.rgb, "FF00B050")
+        self.assertFalse(any(
+            cell_range.min_row >= 3
+            and cell_range.min_col >= 4
+            and cell_range.max_col <= 34
+            for conditional_range in ws.conditional_formatting
+            for cell_range in conditional_range.sqref.ranges
+        ))
         self.assertEqual([ws.cell(3, column).value for column in range(36, 43)],
                          [5.5, 15, 1.5, 2, 1, 2, 4])
         self.assertEqual(sum(ws.cell(3, column).value for column in range(36, 43)), 31)
