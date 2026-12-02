@@ -4,7 +4,7 @@ import calendar
 from collections import defaultdict
 from copy import copy
 from dataclasses import dataclass
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -16,8 +16,30 @@ from openpyxl.utils import get_column_letter
 
 LATE_CUTOFF = time(10, 15)
 LATE_MARK_EVERY = 4
-LEAVE_CODES = {"lwp": "LWP", "casual leave": "CL", "sick leave": "SL"}
+LEAVE_CODES = {
+    "lwp": "LWP",
+    "cl": "CL",
+    "casual leave": "CL",
+    "sl": "SL",
+    "sick leave": "SL",
+}
 ATTENDANCE_CODES = {"A", "P", "LWP", "CL", "SL", "HD", "H", "S"}
+COMPANY_HOLIDAY_RANGES = (
+    (date(2026, 8, 15), date(2026, 8, 15)),
+    (date(2026, 8, 28), date(2026, 8, 28)),
+    (date(2026, 9, 4), date(2026, 9, 5)),
+    (date(2026, 10, 20), date(2026, 10, 20)),
+    (date(2026, 11, 7), date(2026, 11, 13)),
+    (date(2026, 12, 25), date(2026, 12, 25)),
+    (date(2027, 1, 14), date(2027, 1, 15)),
+    (date(2027, 1, 26), date(2027, 1, 26)),
+    (date(2027, 3, 22), date(2027, 3, 22)),
+)
+COMPANY_HOLIDAYS = {
+    start + timedelta(days=offset)
+    for start, end in COMPANY_HOLIDAY_RANGES
+    for offset in range((end - start).days + 1)
+}
 HEADER_FILL = PatternFill("solid", fgColor="17324D")
 HEADER_FONT = Font(color="FFFFFF", bold=True)
 
@@ -246,7 +268,7 @@ def master_roster(ws: Any) -> list[tuple[int, str]]:
     ]
 
 
-def add_roster_rows(ws: Any, employee_names: list[str], date_columns: list[tuple[int, date]]) -> None:
+def add_roster_rows(ws: Any, employee_names: list[str]) -> None:
     if not employee_names:
         return
 
@@ -270,10 +292,6 @@ def add_roster_rows(ws: Any, employee_names: list[str], date_columns: list[tuple
                 target.value = None
 
         ws.cell(row_number, 2).value = employee
-        for column, _ in date_columns:
-            fixed_mark = str(ws.cell(template_row, column).value or "").strip().upper()
-            if fixed_mark in {"HD", "S"}:
-                ws.cell(row_number, column).value = fixed_mark
 
 
 def make_master(
@@ -297,7 +315,7 @@ def make_master(
         ),
         key=lambda employee: employee[0],
     )
-    add_roster_rows(ws, [name for _, name in new_employees], date_columns)
+    add_roster_rows(ws, [name for _, name in new_employees])
     leave_by_employee_day: dict[tuple[str, date], list[LeaveDay]] = defaultdict(list)
     for leave in leave_days:
         leave_by_employee_day[(normalized(leave.employee), leave.work_date)].append(leave)
@@ -308,12 +326,19 @@ def make_master(
         marks: dict[date, str] = {}
         for column, work_date in date_columns:
             existing = str(ws.cell(row_number, column).value or "").strip().upper()
-            marks[work_date] = existing if existing in {"HD", "S"} else "A"
+            if work_date in COMPANY_HOLIDAYS or existing == "HD":
+                marks[work_date] = "HD"
+            elif work_date.weekday() == 6 or existing == "S":
+                marks[work_date] = "S"
+            else:
+                marks[work_date] = "A"
 
         for work_date, presence_record in presence.get(employee_key, {}).items():
             marks[work_date] = presence_record.mark
         for (leave_employee, work_date), entries in leave_by_employee_day.items():
             if leave_employee == employee_key:
+                if work_date.weekday() == 6 or work_date in COMPANY_HOLIDAYS:
+                    continue
                 total_leave = sum(entry.days for entry in entries)
                 if total_leave >= 1:
                     marks[work_date] = entries[0].code

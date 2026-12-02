@@ -33,11 +33,13 @@ The app reads the report month from the Master workbook’s calendar dates in ro
 
 ## Attendance rules
 
-- Approved LWP, Casual Leave, and Sick Leave requests are included; approved cancellations are removed.
-- Existing `HD` (holiday) and `S` (weekly off) marks in the Master calendar are retained.
+- Approved LWP, Casual Leave (`CL`), and Sick Leave (`SL`) requests are included; approved cancellations are removed. `CL` and `SL` type codes are accepted directly too.
+- Sundays are marked `S`, and the company holiday dates supplied for FY 2026-27 are marked `HD`. Approved leave does not replace those calendar marks; actual InOut attendance can still mark a worked day `P` or `H`. Dates already marked `HD` in the input Master are also retained.
 - No attendance or leave mark defaults to `A`; attendance is `P`; approved leave marks are `LWP`, `CL`, or `SL`; half day is `H`.
 - A check-in strictly after 10:15 AM is late. The 4th, 8th, 12th, etc. late check-in in the month is marked `H`.
 - Leaves and Present workbooks each include a daily summary tab.
+
+The configured company holidays are Independence Day (15-Aug-2026), Rakshabandhan (28-Aug-2026), Janmashtami (4-5-Sep-2026), Dussehra (20-Oct-2026), Diwali (7-13-Nov-2026), Christmas (25-Dec-2026), Utrayan (14-15-Jan-2027), Republic Day (26-Jan-2027), and Holi (22-Mar-2027). Update these dates when using a different financial-year holiday calendar.
 
 ## Privacy
 

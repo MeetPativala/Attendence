@@ -122,6 +122,13 @@ class AttendanceSalaryAppTests(unittest.TestCase):
         self.assertEqual([leave.work_date for leave in leaves], [datetime(2026, 10, 1).date()])
 
     def test_master_export_preserves_fixed_days_and_updates_counts(self):
+        wb = load_workbook(self.leaves_path)
+        wb.active.append([
+            "Test Employee", "Casual Leave", None, datetime(2026, 10, 4),
+            datetime(2026, 10, 4), 1, None, None, "Personal", "Approved", "Manager",
+        ])
+        wb.save(self.leaves_path)
+
         output = self.root / "master-output.xlsx"
         roster_count, unmatched = make_master(
             self.master_path, self.attendance_path, self.leaves_path, output
@@ -133,7 +140,8 @@ class AttendanceSalaryAppTests(unittest.TestCase):
                          ["P", "P", "P", "H", "P"])
         self.assertEqual(ws["F3"].value, "HD")
         self.assertEqual(ws["G3"].value, "S")
-        self.assertEqual(ws["AL3"].value, 1)
+        self.assertEqual(ws["W3"].value, "HD")
+        self.assertEqual(ws["AL3"].value, 2)
         self.assertEqual(ws["AQ3"].value, "=SUM(AJ3:AP3)")
         self.assertEqual(wb.calculation.calcMode, "auto")
         self.assertTrue(wb.calculation.forceFullCalc)
@@ -156,6 +164,8 @@ class AttendanceSalaryAppTests(unittest.TestCase):
         self.assertEqual(ws["B4"].value, "New Employee")
         self.assertEqual(ws["C4"].value, "=BX4")
         self.assertEqual(ws["AQ4"].value, "=SUM(AJ4:AP4)")
+        self.assertEqual(ws["G4"].value, "S")
+        self.assertEqual(ws["W4"].value, "HD")
         self.assertEqual(ws["H4"].value, "P")
         self.assertEqual(ws["I4"].value, "P")
         self.assertIsNone(ws["A4"].value)
@@ -164,6 +174,23 @@ class AttendanceSalaryAppTests(unittest.TestCase):
         self.assertIsNone(ws["BL4"].value)
         self.assertIsNone(ws["CB4"].value)
         result.close()
+
+    def test_sick_leave_alias_is_exported_as_sl(self):
+        wb = Workbook()
+        ws = wb.active
+        ws.append([
+            "Employee Name", "Type", "Bal", "From Date", "To Date", "No Of Days",
+            "Status",
+        ])
+        ws.append(["Test Employee", "SL", None, datetime(2026, 10, 12),
+                   datetime(2026, 10, 12), 1, "Approved"])
+        ws.append(["Test Employee", "CL", None, datetime(2026, 10, 14),
+                   datetime(2026, 10, 14), 1, "Approved"])
+        path = self.root / "sick-leave-code.xlsx"
+        wb.save(path)
+
+        leaves = read_leave_days(path, (2026, 10))
+        self.assertEqual([leave.code for leave in leaves], ["SL", "CL"])
 
     def test_present_export_includes_daily_detail_and_summary(self):
         output = self.root / "present-output.xlsx"
