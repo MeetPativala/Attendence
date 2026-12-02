@@ -18,12 +18,18 @@ LATE_CUTOFF = time(10, 15)
 LATE_MARK_EVERY = 4
 LEAVE_CODES = {
     "lwp": "LWP",
+    "lwp half": "LWP",
+    "lwp-half": "LWP",
+    "lwp half day": "LWP",
+    "lwp half-day": "LWP",
+    "lwp-half-day": "LWP",
     "cl": "CL",
     "casual leave": "CL",
+    "hcl": "CL",
     "sl": "SL",
     "sick leave": "SL",
 }
-ATTENDANCE_CODES = {"A", "P", "LWP", "CL", "SL", "HD", "H", "S"}
+ATTENDANCE_CODES = {"A", "P", "CL", "HCL", "SL", "HD", "H", "S"}
 COMPANY_HOLIDAY_RANGES = (
     (date(2026, 8, 15), date(2026, 8, 15)),
     (date(2026, 8, 28), date(2026, 8, 28)),
@@ -40,6 +46,10 @@ COMPANY_HOLIDAYS = {
     for start, end in COMPANY_HOLIDAY_RANGES
     for offset in range((end - start).days + 1)
 }
+DEFAULT_ATTENDANCE_FILL = PatternFill("solid", fgColor="FFFFFFFF")
+LWP_FILL = PatternFill("solid", fgColor="FFFF0000")
+LEAVE_FILL = PatternFill("solid", fgColor="FF00B050")
+HALF_DAY_FILL = PatternFill("solid", fgColor="FFFFFF00")
 HEADER_FILL = PatternFill("solid", fgColor="17324D")
 HEADER_FONT = Font(color="FFFFFF", bold=True)
 
@@ -273,8 +283,7 @@ def add_roster_rows(ws: Any, employee_names: list[str]) -> None:
         return
 
     template_row = 3
-    first_new_row = template_row + 1
-    ws.insert_rows(first_new_row, len(employee_names))
+    first_new_row = ws.max_row + 1
     template = [ws.cell(template_row, column) for column in range(1, ws.max_column + 1)]
     template_height = ws.row_dimensions[template_row].height
 
@@ -324,6 +333,7 @@ def make_master(
     for row_number, employee in roster:
         employee_key = normalized(employee)
         marks: dict[date, str] = {}
+        mark_fills: dict[date, PatternFill] = {}
         for column, work_date in date_columns:
             existing = str(ws.cell(row_number, column).value or "").strip().upper()
             if work_date in COMPANY_HOLIDAYS or existing == "HD":
@@ -339,32 +349,44 @@ def make_master(
             if leave_employee == employee_key:
                 if work_date.weekday() == 6 or work_date in COMPANY_HOLIDAYS:
                     continue
-                total_leave = sum(entry.days for entry in entries)
-                if total_leave >= 1:
-                    marks[work_date] = entries[0].code
-                elif work_date in presence.get(employee_key, {}):
-                    marks[work_date] = "H"
+                code = entries[0].code
+                code_days = sum(entry.days for entry in entries if entry.code == code)
+                if code == "LWP":
+                    if code_days >= 1:
+                        marks[work_date] = "A"
+                        mark_fills[work_date] = LWP_FILL
+                    else:
+                        marks[work_date] = "H"
+                        mark_fills[work_date] = HALF_DAY_FILL
+                elif code == "CL":
+                    marks[work_date] = "CL" if code_days >= 1 else "HCL"
+                    mark_fills[work_date] = LEAVE_FILL
                 else:
-                    marks[work_date] = entries[0].code
+                    marks[work_date] = "SL"
+                    mark_fills[work_date] = LEAVE_FILL
 
         for column, work_date in date_columns:
-            ws.cell(row_number, column).value = marks[work_date]
+            cell = ws.cell(row_number, column)
+            cell.value = marks[work_date]
+            if work_date in mark_fills:
+                cell.fill = copy(mark_fills[work_date])
+            elif marks[work_date] == "H":
+                cell.fill = copy(HALF_DAY_FILL)
+            elif marks[work_date] in {"CL", "HCL", "SL"}:
+                cell.fill = copy(LEAVE_FILL)
+            else:
+                cell.fill = copy(DEFAULT_ATTENDANCE_FILL)
 
         counts = defaultdict(float)
         for mark in marks.values():
             if mark in ATTENDANCE_CODES:
                 counts[mark] += 1
-        leave_totals = defaultdict(float)
-        for (leave_employee, _), entries in leave_by_employee_day.items():
-            if leave_employee == employee_key:
-                for entry in entries:
-                    leave_totals[entry.code] += entry.days
 
         summary_values = {
-            36: counts["P"] + counts["H"] * 0.5,
-            37: counts["A"] + leave_totals["LWP"],
-            38: leave_totals["CL"],
-            39: leave_totals["SL"],
+            36: counts["P"] + (counts["H"] + counts["HCL"]) * 0.5,
+            37: counts["A"],
+            38: counts["CL"] + counts["HCL"] * 0.5,
+            39: counts["SL"],
             40: counts["H"] * 0.5,
             41: counts["HD"],
             42: counts["S"],

@@ -141,12 +141,17 @@ class AttendanceSalaryAppTests(unittest.TestCase):
         self.assertEqual(ws["F3"].value, "HD")
         self.assertEqual(ws["G3"].value, "S")
         self.assertEqual(ws["W3"].value, "HD")
-        self.assertEqual(ws["AL3"].value, 2)
+        self.assertEqual(ws["AL3"].value, 1)
         self.assertEqual(ws["AQ3"].value, "=SUM(AJ3:AP3)")
         self.assertEqual(wb.calculation.calcMode, "auto")
         self.assertTrue(wb.calculation.forceFullCalc)
 
     def test_master_adds_unique_inout_employees_without_copying_salary_data(self):
+        wb = load_workbook(self.master_path)
+        wb.active["B4"] = "Existing Employee"
+        wb.active["C4"] = "=BX4"
+        wb.save(self.master_path)
+
         wb = load_workbook(self.attendance_path)
         ws = wb.active
         ws.append([6, "New Employee", datetime(2026, 10, 5, 9, 5)])
@@ -160,19 +165,63 @@ class AttendanceSalaryAppTests(unittest.TestCase):
         )
         result = load_workbook(output, data_only=False)
         ws = result.active
-        self.assertEqual((roster_count, added_count), (2, 1))
-        self.assertEqual(ws["B4"].value, "New Employee")
+        self.assertEqual((roster_count, added_count), (3, 1))
+        self.assertEqual(ws["B4"].value, "Existing Employee")
         self.assertEqual(ws["C4"].value, "=BX4")
-        self.assertEqual(ws["AQ4"].value, "=SUM(AJ4:AP4)")
-        self.assertEqual(ws["G4"].value, "S")
-        self.assertEqual(ws["W4"].value, "HD")
-        self.assertEqual(ws["H4"].value, "P")
-        self.assertEqual(ws["I4"].value, "P")
-        self.assertIsNone(ws["A4"].value)
-        self.assertIsNone(ws["AR4"].value)
-        self.assertIsNone(ws["AT4"].value)
-        self.assertIsNone(ws["BL4"].value)
-        self.assertIsNone(ws["CB4"].value)
+        self.assertEqual(ws["B5"].value, "New Employee")
+        self.assertEqual(ws["C5"].value, "=BX5")
+        self.assertEqual(ws["AQ5"].value, "=SUM(AJ5:AP5)")
+        self.assertEqual(ws["G5"].value, "S")
+        self.assertEqual(ws["W5"].value, "HD")
+        self.assertEqual(ws["H5"].value, "P")
+        self.assertEqual(ws["I5"].value, "P")
+        self.assertIsNone(ws["A5"].value)
+        self.assertIsNone(ws["AR5"].value)
+        self.assertIsNone(ws["AT5"].value)
+        self.assertIsNone(ws["BL5"].value)
+        self.assertIsNone(ws["CB5"].value)
+        result.close()
+
+    def test_master_formats_lwp_cl_sl_and_half_day_leave_marks(self):
+        wb = Workbook()
+        ws = wb.active
+        ws.append([
+            "Employee Name", "Type", "Bal", "From Date", "To Date", "No Of Days",
+            "Cancel From", "Cancel To", "Reason", "Status", "Updated By",
+        ])
+        for day, leave_type, days in [
+            (12, "LWP", 1),
+            (13, "LWP", 0.5),
+            (14, "Casual Leave", 1),
+            (15, "Casual Leave", 0.5),
+            (16, "Sick Leave", 1),
+            (17, "Sick Leave", 0.5),
+        ]:
+            ws.append([
+                "Test Employee", leave_type, None, datetime(2026, 10, day),
+                datetime(2026, 10, day), days, None, None, "", "Approved", "Manager",
+            ])
+        wb.save(self.leaves_path)
+
+        output = self.root / "master-leave-marks.xlsx"
+        make_master(self.master_path, self.attendance_path, self.leaves_path, output)
+        result = load_workbook(output, data_only=False)
+        ws = result.active
+        self.assertEqual(ws["O3"].value, "A")
+        self.assertEqual(ws["O3"].fill.fgColor.rgb, "FFFF0000")
+        self.assertEqual(ws["P3"].value, "H")
+        self.assertEqual(ws["P3"].fill.fgColor.rgb, "FFFFFF00")
+        self.assertEqual(ws["Q3"].value, "CL")
+        self.assertEqual(ws["Q3"].fill.fgColor.rgb, "FF00B050")
+        self.assertEqual(ws["R3"].value, "HCL")
+        self.assertEqual(ws["R3"].fill.fgColor.rgb, "FF00B050")
+        self.assertEqual(ws["S3"].value, "SL")
+        self.assertEqual(ws["S3"].fill.fgColor.rgb, "FF00B050")
+        self.assertEqual(ws["T3"].value, "SL")
+        self.assertEqual(ws["T3"].fill.fgColor.rgb, "FF00B050")
+        self.assertEqual([ws.cell(3, column).value for column in range(36, 43)],
+                         [5.5, 15, 1.5, 2, 1, 2, 4])
+        self.assertEqual(sum(ws.cell(3, column).value for column in range(36, 43)), 31)
         result.close()
 
     def test_sick_leave_alias_is_exported_as_sl(self):
@@ -200,6 +249,20 @@ class AttendanceSalaryAppTests(unittest.TestCase):
         self.assertEqual(wb["Present"].max_row, 6)
         self.assertEqual(wb["Present"]["D5"].value, "H")
         self.assertEqual(wb["Daily Summary"].max_row, 6)
+
+    def test_present_export_counts_duplicate_same_day_records_once(self):
+        wb = load_workbook(self.attendance_path)
+        wb.active.append([6, " test employee ", datetime(2026, 10, 5, 9, 0)])
+        wb.save(self.attendance_path)
+
+        output = self.root / "present-deduplicated.xlsx"
+        count = make_present(self.attendance_path, output, (2026, 10))
+        wb = load_workbook(output, data_only=True)
+        rows = list(wb["Present"].iter_rows(min_row=2, values_only=True))
+        october_fifth = [row for row in rows if row[0].date() == datetime(2026, 10, 5).date()]
+        self.assertEqual(count, 5)
+        self.assertEqual(len(october_fifth), 1)
+        self.assertEqual(october_fifth[0][2].hour, 9)
 
 
 if __name__ == "__main__":

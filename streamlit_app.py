@@ -125,7 +125,7 @@ with st.container(border=True):
             on_change=clear_reports,
         )
     st.caption(
-        "Approved LWP, Casual Leave (CL) and Sick Leave (SL) are included. "
+        "Master marks: full LWP = red A; half LWP = yellow H; CL, SL and half CL (HCL) = green. "
         "Sundays are marked S and the listed FY 2026-27 company holidays HD. "
         "Every 4th late check-in strictly after 10:15 AM is marked H."
     )
