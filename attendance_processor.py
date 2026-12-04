@@ -463,6 +463,8 @@ def make_leaves(leaves_path: Path, output_path: Path, month: tuple[int, int]) ->
     ws.append(["Employee Name", "Leave Type", "Date", "Leave Days", "Reason", "Status", "Updated By"])
     for leave in leaves:
         ws.append([leave.employee, leave.code, leave.work_date, leave.days, leave.reason, "Approved", leave.updated_by])
+        if leave.code == "CFL":
+            ws.cell(ws.max_row, 2).fill = copy(LEAVE_FILL)
     style_report(ws)
     ws.column_dimensions["A"].width = 34
     ws.column_dimensions["E"].width = 30

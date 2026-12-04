@@ -296,6 +296,9 @@ class AttendanceSalaryAppTests(unittest.TestCase):
             min_row=2, values_only=True
         )], ["CFL", "CFL"])
         exported.close()
+        styled = load_workbook(leaves_output, data_only=False)
+        self.assertEqual(styled["Leaves"]["B2"].fill.fgColor.rgb, "FF92D050")
+        styled.close()
 
         master_output = self.root / "master-with-carry-forward.xlsx"
         make_master(self.master_path, self.attendance_path, path, master_output)
