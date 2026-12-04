@@ -28,6 +28,7 @@ LEAVE_CODES = {
     "hcl": "CL",
     "sl": "SL",
     "sick leave": "SL",
+    "carry forward leave": "CFL",
 }
 ATTENDANCE_CODES = {"A", "P", "CL", "HCL", "SL", "HD", "H", "S"}
 COMPANY_HOLIDAY_RANGES = (
@@ -395,10 +396,12 @@ def make_master(
                 elif code == "CL":
                     marks[work_date] = "CL" if code_days >= 1 else "HCL"
                     mark_fills[work_date] = LEAVE_FILL
-                else:
+                elif code == "SL":
                     marks[work_date] = "SL"
                     mark_fills[work_date] = LEAVE_FILL
                     sick_leave_days[work_date] = min(code_days, 1.0)
+                else:
+                    continue
 
         for column, work_date in date_columns:
             cell = ws.cell(row_number, column)

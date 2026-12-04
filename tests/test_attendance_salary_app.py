@@ -273,6 +273,37 @@ class AttendanceSalaryAppTests(unittest.TestCase):
         leaves = read_leave_days(path, (2026, 10))
         self.assertEqual([leave.code for leave in leaves], ["SL", "CL"])
 
+    def test_carry_forward_leave_is_exported_separately_and_not_marked_in_master(self):
+        wb = Workbook()
+        ws = wb.active
+        ws.append([
+            "Employee Name", "Type", "Bal", "From Date", "To Date", "No Of Days",
+            "Status",
+        ])
+        ws.append(["Test Employee", "Carry Forward Leave", None, datetime(2026, 10, 12),
+                   datetime(2026, 10, 13), 2, "Approved"])
+        path = self.root / "carry-forward-leaves.xlsx"
+        wb.save(path)
+
+        leaves = read_leave_days(path, (2026, 10))
+        self.assertEqual([leave.code for leave in leaves], ["CFL", "CFL"])
+
+        leaves_output = self.root / "carry-forward-output.xlsx"
+        total_leave_days = make_leaves(path, leaves_output, (2026, 10))
+        self.assertEqual(total_leave_days, 2)
+        exported = load_workbook(leaves_output, data_only=True)
+        self.assertEqual([row[1] for row in exported["Leaves"].iter_rows(
+            min_row=2, values_only=True
+        )], ["CFL", "CFL"])
+        exported.close()
+
+        master_output = self.root / "master-with-carry-forward.xlsx"
+        make_master(self.master_path, self.attendance_path, path, master_output)
+        master = load_workbook(master_output, data_only=False)
+        self.assertEqual(master.active["O3"].value, "A")
+        self.assertEqual(master.active["P3"].value, "A")
+        master.close()
+
     def test_present_export_includes_daily_detail_and_summary(self):
         output = self.root / "present-output.xlsx"
         count = make_present(self.attendance_path, output, (2026, 10))

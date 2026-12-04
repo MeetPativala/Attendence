@@ -127,6 +127,7 @@ with st.container(border=True):
         )
     st.caption(
         "Master marks: full LWP = red A; half LWP = yellow H; CL, SL and half CL (HCL) = green. "
+        "Carry Forward Leave appears only in the Leaves report. "
         "Sundays are marked S and the listed FY 2026-27 company holidays HD. "
         "Every 4th late check-in strictly after 10:15 AM is marked H."
     )
