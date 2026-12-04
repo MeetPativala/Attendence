@@ -230,7 +230,7 @@ def read_leave_days(path: Path, month: tuple[int, int]) -> list[LeaveDay]:
             ws,
             {"employee name", "type", "from date", "to date", "no of days", "status"},
         )
-        cancellations: dict[str, set[date]] = defaultdict(set)
+        cancellations: dict[tuple[str, str], set[date]] = defaultdict(set)
         approved_requests: list[tuple[str, str, date, date, float, str, str]] = []
 
         def cell(row: tuple[Any, ...], header: str) -> Any:
@@ -247,10 +247,12 @@ def read_leave_days(path: Path, month: tuple[int, int]) -> list[LeaveDay]:
             if not employee:
                 continue
             if "cancellation approved" in status and cancel_start and cancel_end:
-                current = cancel_start
-                while current <= cancel_end:
-                    cancellations[normalized(employee)].add(current)
-                    current = date.fromordinal(current.toordinal() + 1)
+                leave_code = LEAVE_CODES.get(normalized(cell(row, "type")))
+                if leave_code is not None:
+                    current = cancel_start
+                    while current <= cancel_end:
+                        cancellations[(normalized(employee), leave_code)].add(current)
+                        current = date.fromordinal(current.toordinal() + 1)
                 continue
             leave_code = LEAVE_CODES.get(normalized(cell(row, "type")))
             if status != "approved" or leave_code is None or start is None or end is None or end < start:
@@ -275,7 +277,11 @@ def read_leave_days(path: Path, month: tuple[int, int]) -> list[LeaveDay]:
         remaining = requested_days
         while day <= end and remaining > 0:
             allocation = min(1.0, remaining)
-            if (day.year, day.month) == month and day not in cancellations[normalized(employee)]:
+            cancellation_key = (normalized(employee), code)
+            if (
+                (day.year, day.month) == month
+                and day not in cancellations[cancellation_key]
+            ):
                 results.append(LeaveDay(employee, day, code, allocation, reason, updated_by))
             remaining = round(remaining - allocation, 4)
             day = date.fromordinal(day.toordinal() + 1)
@@ -361,6 +367,7 @@ def make_master(
         employee_key = normalized(employee)
         marks: dict[date, str] = {}
         mark_fills: dict[date, PatternFill] = {}
+        sick_leave_days: dict[date, float] = {}
         for column, work_date in date_columns:
             existing = str(ws.cell(row_number, column).value or "").strip().upper()
             if work_date in COMPANY_HOLIDAYS or existing == "HD":
@@ -391,6 +398,7 @@ def make_master(
                 else:
                     marks[work_date] = "SL"
                     mark_fills[work_date] = LEAVE_FILL
+                    sick_leave_days[work_date] = min(code_days, 1.0)
 
         for column, work_date in date_columns:
             cell = ws.cell(row_number, column)
@@ -406,10 +414,14 @@ def make_master(
                 counts[mark] += 1
 
         summary_values = {
-            36: counts["P"] + (counts["H"] + counts["HCL"]) * 0.5,
+            36: (
+                counts["P"]
+                + (counts["H"] + counts["HCL"]) * 0.5
+                + sum(1 - days for days in sick_leave_days.values() if days < 1)
+            ),
             37: counts["A"],
             38: counts["CL"] + counts["HCL"] * 0.5,
-            39: counts["SL"],
+            39: sum(sick_leave_days.values()),
             40: counts["H"] * 0.5,
             41: counts["HD"],
             42: counts["S"],
@@ -440,7 +452,7 @@ def style_report(ws: Any) -> None:
         ws.column_dimensions[get_column_letter(column)].width = width
 
 
-def make_leaves(leaves_path: Path, output_path: Path, month: tuple[int, int]) -> int:
+def make_leaves(leaves_path: Path, output_path: Path, month: tuple[int, int]) -> float:
     leaves = read_leave_days(leaves_path, month)
     wb = Workbook()
     ws = wb.active
@@ -469,7 +481,7 @@ def make_leaves(leaves_path: Path, output_path: Path, month: tuple[int, int]) ->
     output_path.parent.mkdir(parents=True, exist_ok=True)
     wb.save(output_path)
     wb.close()
-    return len(leaves)
+    return sum(leave.days for leave in leaves)
 
 
 def make_present(attendance_path: Path, output_path: Path, month: tuple[int, int]) -> int:

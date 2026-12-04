@@ -77,6 +77,9 @@ class AttendanceSalaryAppTests(unittest.TestCase):
                    "Cancellation Approved", "Manager"])
         ws.append(["Other Employee", "Sick Leave", 1, datetime(2026, 10, 12),
                    datetime(2026, 10, 12), 1, None, None, "Personal", "Pending", "Manager"])
+        ws.append(["Test Employee", "LWP", None, None, None, 0,
+                   datetime(2026, 10, 12), datetime(2026, 10, 12), "Personal",
+                   "Cancellation Approved", "Manager"])
         wb.save(self.leaves_path)
 
     def test_header_detection_accepts_excel_whitespace_and_punctuation(self):
@@ -237,9 +240,21 @@ class AttendanceSalaryAppTests(unittest.TestCase):
             for cell_range in conditional_range.sqref.ranges
         ))
         self.assertEqual([ws.cell(3, column).value for column in range(36, 43)],
-                         [5.5, 15, 1.5, 2, 1, 2, 4])
+                         [6, 15, 1.5, 1.5, 1, 2, 4])
         self.assertEqual(sum(ws.cell(3, column).value for column in range(36, 43)), 31)
         result.close()
+
+    def test_leaves_export_count_is_fractional_leave_days_not_rows(self):
+        wb = load_workbook(self.leaves_path)
+        wb.active.append([
+            "Test Employee", "Sick Leave", 1, datetime(2026, 10, 14),
+            datetime(2026, 10, 14), 0.5, None, None, "Personal", "Approved", "Manager",
+        ])
+        wb.save(self.leaves_path)
+
+        output = self.root / "fractional-leaves-output.xlsx"
+        total_leave_days = make_leaves(self.leaves_path, output, (2026, 10))
+        self.assertEqual(total_leave_days, 1.5)
 
     def test_sick_leave_alias_is_exported_as_sl(self):
         wb = Workbook()

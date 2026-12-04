@@ -49,7 +49,8 @@ def build_report(report_type: str, master_upload: Any, attendance_upload: Any, l
             leaves_path = save_upload(leaves_upload, temp / "leaves.xlsx")
             output_path = temp / "Leaves.xlsx"
             count = make_leaves(leaves_path, output_path, month)
-            details = f"{count} approved leave day(s) exported."
+            day_label = "day" if count == 1 else "days"
+            details = f"{count:g} approved leave {day_label} exported."
             prefix = "Leaves"
         else:
             attendance_path = save_upload(attendance_upload, temp / "attendance.xlsx")

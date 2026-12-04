@@ -33,7 +33,7 @@ The app reads the report month from the Master workbook’s calendar dates in ro
 
 ## Attendance rules
 
-- Approved LWP, Casual Leave (`CL`), and Sick Leave (`SL`) requests are included; approved cancellations are removed. `CL` and `SL` type codes are accepted directly too. In the Master, full LWP is marked red `A`, half LWP is yellow `H`, full Casual Leave is green `CL`, half Casual Leave is green `HCL`, and Sick Leave is green `SL`.
+- Approved LWP, Casual Leave (`CL`), and Sick Leave (`SL`) requests are included; approved cancellations remove only dates for the same employee and leave type. `CL` and `SL` type codes are accepted directly too. In the Master, full LWP is marked red `A`, half LWP is yellow `H`, full Casual Leave is green `CL`, half Casual Leave is green `HCL`, and Sick Leave is green `SL`.
 - Sundays are marked `S`, and the company holiday dates supplied for FY 2026-27 are marked `HD`. Approved leave does not replace those calendar marks; actual InOut attendance can still mark a worked day `P` or `H`. Dates already marked `HD` in the input Master are also retained.
 - Dates without attendance, holiday, Sunday, or approved-leave marks default to `A`; attendance is `P`. The leave workbook keeps approved leave types and day quantities for detail.
 - Master summary totals are calculated from each date's final attendance mark, so a leave cannot be counted again on a Sunday or company holiday.
