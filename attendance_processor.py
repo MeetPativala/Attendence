@@ -141,6 +141,17 @@ def parse_datetime(value: Any) -> datetime | None:
         return None
 
 
+def parse_datetime_values(value: Any) -> list[datetime]:
+    if not isinstance(value, str) or "," not in value:
+        parsed = parse_datetime(value)
+        return [parsed] if parsed is not None else []
+    return [
+        parsed
+        for item in value.split(",")
+        if (parsed := parse_datetime(item)) is not None
+    ]
+
+
 def find_header_row(ws: Any, required_headers: set[str], search_rows: int = 20) -> tuple[int, dict[str, int]]:
     for row_number in range(1, min(ws.max_row, search_rows) + 1):
         headers = {
@@ -194,16 +205,17 @@ def read_presence(path: Path, month: tuple[int, int]) -> dict[str, dict[date, Pr
             employee_value = row[headers["emp name"] - 1] if len(row) >= headers["emp name"] else None
             office_in_value = row[headers["office in"] - 1] if len(row) >= headers["office in"] else None
             employee = " ".join(str(employee_value or "").split())
-            office_in = parse_datetime(office_in_value)
-            if not employee or office_in is None:
+            office_in_values = parse_datetime_values(office_in_value)
+            if not employee or not office_in_values:
                 continue
-            work_date = office_in.date()
-            if (work_date.year, work_date.month) != month:
-                continue
-            key = (normalized(employee), work_date)
-            current = by_day.get(key)
-            if current is None or office_in < current[1]:
-                by_day[key] = (employee, office_in)
+            for office_in in office_in_values:
+                work_date = office_in.date()
+                if (work_date.year, work_date.month) != month:
+                    continue
+                key = (normalized(employee), work_date)
+                current = by_day.get(key)
+                if current is None or office_in < current[1]:
+                    by_day[key] = (employee, office_in)
     finally:
         wb.close()
 

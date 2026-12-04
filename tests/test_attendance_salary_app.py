@@ -330,6 +330,31 @@ class AttendanceSalaryAppTests(unittest.TestCase):
         self.assertEqual(len(october_fifth), 1)
         self.assertEqual(october_fifth[0][2].hour, 9)
 
+    def test_present_export_splits_server_retry_timestamps_and_counts_employee_day_once(self):
+        wb = load_workbook(self.attendance_path)
+        ws = wb.active
+        ws.append([
+            6,
+            "Retry Employee",
+            "07-Oct-2026 09:10 AM,07-Oct-2026 09:08 AM",
+        ])
+        ws.append([7, " retry employee ", datetime(2026, 10, 7, 9, 5)])
+        wb.save(self.attendance_path)
+
+        presence = read_presence(self.attendance_path, (2026, 10))
+        record = presence["retry employee"][datetime(2026, 10, 7).date()]
+        self.assertEqual(record.office_in, datetime(2026, 10, 7, 9, 5))
+
+        output = self.root / "present-retry-deduplicated.xlsx"
+        count = make_present(self.attendance_path, output, (2026, 10))
+        result = load_workbook(output, data_only=True)
+        rows = list(result["Present"].iter_rows(min_row=2, values_only=True))
+        retry_employee_rows = [row for row in rows if row[1].casefold() == "retry employee"]
+        self.assertEqual(count, 6)
+        self.assertEqual(len(retry_employee_rows), 1)
+        self.assertEqual(retry_employee_rows[0][2], datetime(2026, 10, 7, 9, 5))
+        result.close()
+
 
 if __name__ == "__main__":
     unittest.main()
