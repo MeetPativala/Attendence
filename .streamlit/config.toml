@@ -1,7 +1,18 @@
 [theme]
 base = "light"
 primaryColor = "#1976D2"
-backgroundColor = "#F2F5F8"
+backgroundColor = "#F5F7FA"
 secondaryBackgroundColor = "#FFFFFF"
 textColor = "#17324D"
 font = "sans serif"
+borderColor = "#DFE5ED"
+baseRadius = "12px"
+buttonRadius = "12px"
+baseFontSize = 16
+baseFontWeight = 400
+headingFontWeights = [650, 600, 600, 550, 500, 500]
+greenColor = "#2E7D32"
+yellowColor = "#F9A825"
+redColor = "#C62828"
+blueColor = "#1976D2"
+grayColor = "#607D8B"
