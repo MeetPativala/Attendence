@@ -19,7 +19,7 @@ AttendEase is a Streamlit app for turning a monthly Master salary workbook, InOu
 
    Or double-click `run_app.bat`.
 
-4. Upload the required `.xlsx` files in the three upload cards. Choose a report card, select **Generate report**, and then use **Download Excel**.
+4. In the Attendance Command Centre, drop `.xlsx` files onto the source nodes on the left. Choose a report on the right, generate it from the centre panel, and select **Download Excel** when it is ready. The top bar includes light-theme and reduced-motion switches.
 
 ## Deploy on Streamlit Community Cloud
 

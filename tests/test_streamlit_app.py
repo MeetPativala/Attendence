@@ -28,6 +28,14 @@ def master_workbook(include_date: bool = True) -> bytes:
     return workbook_bytes(build)
 
 
+def attendance_workbook() -> bytes:
+    def build(ws):
+        ws.append(["Emp Name", "Office In"])
+        ws.append(["Test Employee", datetime(2026, 10, 5, 9, 15)])
+
+    return workbook_bytes(build)
+
+
 def leaves_workbook() -> bytes:
     def build(ws):
         ws.append([
@@ -47,7 +55,7 @@ class StreamlitWorkflowTests(unittest.TestCase):
         app = AppTest.from_file(str(APP_PATH)).run()
 
         self.assertFalse(app.exception)
-        self.assertEqual(app.title[0].value, "AttendEase")
+        self.assertTrue(any("AttendEase" in item.value for item in app.markdown))
         self.assertEqual(
             {uploader.key for uploader in app.file_uploader},
             {"master_upload", "attendance_upload", "leaves_upload"},
@@ -65,6 +73,32 @@ class StreamlitWorkflowTests(unittest.TestCase):
         self.assertEqual(selected["select_report_leaves"], "Selected")
         self.assertTrue(app.button(key="generate_report").disabled)
         self.assertFalse(app.exception)
+
+    def test_partial_upload_does_not_enable_master_report(self):
+        app = AppTest.from_file(str(APP_PATH)).run()
+        app.file_uploader(key="master_upload").set_value(
+            ("Master.xlsx", master_workbook(), XLSX_MIME)
+        ).run()
+
+        self.assertFalse(app.exception)
+        self.assertTrue(app.button(key="generate_report").disabled)
+        self.assertIn("remove_master_upload", {button.key for button in app.button})
+        self.assertTrue(any("1 of 3 required files connected" in item.value for item in app.caption))
+
+    def test_present_report_requires_master_and_inout_but_not_leaves(self):
+        app = AppTest.from_file(str(APP_PATH)).run()
+        app.button(key="select_report_present").click().run()
+        app.file_uploader(key="master_upload").set_value(
+            ("Master.xlsx", master_workbook(), XLSX_MIME)
+        )
+        app.file_uploader(key="attendance_upload").set_value(
+            ("InOut.xlsx", attendance_workbook(), XLSX_MIME)
+        )
+        app.run()
+
+        self.assertFalse(app.exception)
+        self.assertFalse(app.button(key="generate_report").disabled)
+        self.assertIn("leaves_upload", {uploader.key for uploader in app.file_uploader})
 
     def test_upload_and_generate_leaves_shows_success_and_download(self):
         app = AppTest.from_file(str(APP_PATH)).run()
@@ -113,8 +147,19 @@ class StreamlitWorkflowTests(unittest.TestCase):
 
         self.assertFalse(app.exception)
         self.assertTrue(any("Couldn’t generate the report." in item.value for item in app.error))
-        self.assertTrue(any("What to fix:" in item.value for item in app.markdown))
+        self.assertTrue(any("What to fix:" in item.value for item in app.caption))
         self.assertFalse(app.download_button)
+
+    def test_theme_and_reduced_motion_controls_persist(self):
+        app = AppTest.from_file(str(APP_PATH)).run()
+
+        app.toggle(key="light_mode").set_value(True)
+        app.toggle(key="reduce_motion").set_value(True)
+        app.run()
+
+        self.assertFalse(app.exception)
+        self.assertTrue(app.session_state["light_mode"])
+        self.assertTrue(app.session_state["reduce_motion"])
 
 
 if __name__ == "__main__":
