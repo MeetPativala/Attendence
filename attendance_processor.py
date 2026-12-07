@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from openpyxl import Workbook, load_workbook
+from openpyxl.formatting.rule import FormulaRule
 from openpyxl.formula.translate import Translator
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
@@ -30,7 +31,6 @@ LEAVE_CODES = {
     "sick leave": "SL",
     "carry forward leave": "CFL",
 }
-ATTENDANCE_CODES = {"A", "P", "CL", "HCL", "SL", "HD", "H", "S"}
 COMPANY_HOLIDAY_RANGES = (
     (date(2026, 8, 15), date(2026, 8, 15)),
     (date(2026, 8, 28), date(2026, 8, 28)),
@@ -423,26 +423,68 @@ def make_master(
             else:
                 cell.fill = copy(ATTENDANCE_FILLS[marks[work_date]])
 
-        counts = defaultdict(float)
-        for mark in marks.values():
-            if mark in ATTENDANCE_CODES:
-                counts[mark] += 1
+        first_date_column = get_column_letter(date_columns[0][0])
+        last_date_column = get_column_letter(date_columns[-1][0])
+        date_range = f"{first_date_column}{row_number}:{last_date_column}{row_number}"
+        daily_cells = [
+            f"{get_column_letter(column)}{row_number}"
+            for column, _ in date_columns
+        ]
+        sick_leave_present_credit = [
+            f'IF({cell}="SL",{1 - sick_leave_days[work_date]:g},0)'
+            for cell, (_, work_date) in zip(daily_cells, date_columns)
+            if sick_leave_days.get(work_date, 1) < 1
+        ]
+        present_formula = (
+            f'=COUNTIF({date_range},"P")'
+            f'+0.5*(COUNTIF({date_range},"H")+COUNTIF({date_range},"HCL"))'
+        )
+        sick_leave_adjustment = "0"
+        if sick_leave_present_credit:
+            sick_leave_adjustment = f'SUM({",".join(sick_leave_present_credit)})'
+            present_formula += f"+{sick_leave_adjustment}"
+            sick_leave_formula = (
+                f'=COUNTIF({date_range},"SL")-{sick_leave_adjustment}'
+            )
+        else:
+            sick_leave_formula = f'=COUNTIF({date_range},"SL")'
 
-        summary_values = {
-            36: (
-                counts["P"]
-                + (counts["H"] + counts["HCL"]) * 0.5
-                + sum(1 - days for days in sick_leave_days.values() if days < 1)
-            ),
-            37: counts["A"],
-            38: counts["CL"] + counts["HCL"] * 0.5,
-            39: sum(sick_leave_days.values()),
-            40: counts["H"] * 0.5,
-            41: counts["HD"],
-            42: counts["S"],
+        summary_formulas = {
+            36: present_formula,
+            37: f'=COUNTIF({date_range},"A")',
+            38: f'=COUNTIF({date_range},"CL")+0.5*COUNTIF({date_range},"HCL")',
+            39: sick_leave_formula,
+            40: f'=COUNTIF({date_range},"H")*0.5',
+            41: f'=COUNTIF({date_range},"HD")',
+            42: f'=COUNTIF({date_range},"S")',
+            43: f"=SUM(AJ{row_number}:AP{row_number})",
         }
-        for column, value in summary_values.items():
-            ws.cell(row_number, column).value = round(value, 2)
+        for column, formula in summary_formulas.items():
+            ws.cell(row_number, column).value = formula
+
+    if roster:
+        first_date_column = get_column_letter(date_columns[0][0])
+        last_date_column = get_column_letter(date_columns[-1][0])
+        attendance_range = f"{first_date_column}{roster[0][0]}:{last_date_column}{roster[-1][0]}"
+        attendance_colors = {
+            "A": LWP_FILL,
+            "P": DEFAULT_ATTENDANCE_FILL,
+            "CL": LEAVE_FILL,
+            "HCL": LEAVE_FILL,
+            "SL": LEAVE_FILL,
+            "HD": HOLIDAY_FILL,
+            "H": HALF_DAY_FILL,
+            "S": SUNDAY_FILL,
+        }
+        first_attendance_cell = f"{first_date_column}{roster[0][0]}"
+        for code, fill in attendance_colors.items():
+            ws.conditional_formatting.add(
+                attendance_range,
+                FormulaRule(
+                    formula=[f'{first_attendance_cell}="{code}"'],
+                    fill=copy(fill),
+                ),
+            )
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     wb.calculation.calcMode = "auto"

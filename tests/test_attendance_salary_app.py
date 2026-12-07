@@ -146,7 +146,7 @@ class AttendanceSalaryAppTests(unittest.TestCase):
         self.assertEqual(ws["F3"].value, "HD")
         self.assertEqual(ws["G3"].value, "S")
         self.assertEqual(ws["W3"].value, "HD")
-        self.assertEqual(ws["AL3"].value, 1)
+        self.assertEqual(ws["AL3"].value, '=COUNTIF(D3:AH3,"CL")+0.5*COUNTIF(D3:AH3,"HCL")')
         self.assertEqual(ws["AQ3"].value, "=SUM(AJ3:AP3)")
         self.assertEqual(wb.calculation.calcMode, "auto")
         self.assertTrue(wb.calculation.forceFullCalc)
@@ -232,17 +232,54 @@ class AttendanceSalaryAppTests(unittest.TestCase):
         self.assertEqual(ws["T3"].fill.fgColor.rgb, "FF92D050")
         self.assertEqual(ws["G3"].fill.fgColor.rgb, "FFBFBFBF")
         self.assertEqual(ws["W3"].fill.fgColor.rgb, "FF00B0F0")
-        self.assertFalse(any(
+        self.assertTrue(any(
             cell_range.min_row >= 3
             and cell_range.min_col >= 4
             and cell_range.max_col <= 34
             for conditional_range in ws.conditional_formatting
             for cell_range in conditional_range.sqref.ranges
         ))
-        self.assertEqual([ws.cell(3, column).value for column in range(36, 43)],
-                         [6, 15, 1.5, 1.5, 1, 2, 4])
-        self.assertEqual(sum(ws.cell(3, column).value for column in range(36, 43)), 31)
+        self.assertEqual(
+            [ws.cell(3, column).value for column in range(36, 44)],
+            [
+                '=COUNTIF(D3:AH3,"P")+0.5*(COUNTIF(D3:AH3,"H")+COUNTIF(D3:AH3,"HCL"))+SUM(IF(T3="SL",0.5,0))',
+                '=COUNTIF(D3:AH3,"A")',
+                '=COUNTIF(D3:AH3,"CL")+0.5*COUNTIF(D3:AH3,"HCL")',
+                '=COUNTIF(D3:AH3,"SL")-SUM(IF(T3="SL",0.5,0))',
+                '=COUNTIF(D3:AH3,"H")*0.5',
+                '=COUNTIF(D3:AH3,"HD")',
+                '=COUNTIF(D3:AH3,"S")',
+                "=SUM(AJ3:AP3)",
+            ],
+        )
+        self.assertTrue(any(
+            "D3=\"SL\"" in rule.formula[0]
+            and rule.dxf.fill.fgColor.rgb == "FF92D050"
+            for conditional_formatting in ws.conditional_formatting
+            for rule in ws.conditional_formatting[conditional_formatting]
+        ))
         result.close()
+
+    def test_editing_daily_mark_updates_summary_formulas(self):
+        output = self.root / "master-editable-summary.xlsx"
+        make_master(self.master_path, self.attendance_path, self.leaves_path, output)
+
+        wb = load_workbook(output, data_only=False)
+        ws = wb.active
+        ws["D3"] = "P"
+
+        self.assertEqual(ws["AJ3"].value, '=COUNTIF(D3:AH3,"P")+0.5*(COUNTIF(D3:AH3,"H")+COUNTIF(D3:AH3,"HCL"))')
+        self.assertEqual(ws["AK3"].value, '=COUNTIF(D3:AH3,"A")')
+        self.assertEqual(ws["AQ3"].value, "=SUM(AJ3:AP3)")
+        self.assertTrue(any(
+            rule.formula == ['D3="P"']
+            and rule.dxf.fill.fgColor.rgb == "FFFFFFFF"
+            for conditional_formatting in ws.conditional_formatting
+            for rule in ws.conditional_formatting[conditional_formatting]
+        ))
+        self.assertTrue(wb.calculation.fullCalcOnLoad)
+        self.assertTrue(wb.calculation.forceFullCalc)
+        wb.close()
 
     def test_leaves_export_count_is_fractional_leave_days_not_rows(self):
         wb = load_workbook(self.leaves_path)
