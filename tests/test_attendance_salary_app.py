@@ -147,7 +147,7 @@ class AttendanceSalaryAppTests(unittest.TestCase):
         self.assertEqual(ws["G3"].value, "S")
         self.assertEqual(ws["W3"].value, "HD")
         self.assertEqual(ws["AL3"].value, '=COUNTIF(D3:AH3,"CL")+0.5*COUNTIF(D3:AH3,"HCL")')
-        self.assertEqual(ws["AQ3"].value, "=SUM(AJ3:AP3)")
+        self.assertEqual(ws["AQ3"].value, "=SUM(AJ3,AL3:AP3)")
         self.assertEqual(wb.calculation.calcMode, "auto")
         self.assertTrue(wb.calculation.forceFullCalc)
 
@@ -175,7 +175,7 @@ class AttendanceSalaryAppTests(unittest.TestCase):
         self.assertEqual(ws["C4"].value, "=BX4")
         self.assertEqual(ws["B5"].value, "New Employee")
         self.assertEqual(ws["C5"].value, "=BX5")
-        self.assertEqual(ws["AQ5"].value, "=SUM(AJ5:AP5)")
+        self.assertEqual(ws["AQ5"].value, "=SUM(AJ5,AL5:AP5)")
         self.assertEqual(ws["G5"].value, "S")
         self.assertEqual(ws["W5"].value, "HD")
         self.assertEqual(ws["H5"].value, "P")
@@ -249,7 +249,7 @@ class AttendanceSalaryAppTests(unittest.TestCase):
                 '=COUNTIF(D3:AH3,"H")*0.5',
                 '=COUNTIF(D3:AH3,"HD")',
                 '=COUNTIF(D3:AH3,"S")',
-                "=SUM(AJ3:AP3)",
+                "=SUM(AJ3,AL3:AP3)",
             ],
         )
         self.assertTrue(any(
@@ -270,7 +270,7 @@ class AttendanceSalaryAppTests(unittest.TestCase):
 
         self.assertEqual(ws["AJ3"].value, '=COUNTIF(D3:AH3,"P")+0.5*(COUNTIF(D3:AH3,"H")+COUNTIF(D3:AH3,"HCL"))')
         self.assertEqual(ws["AK3"].value, '=COUNTIF(D3:AH3,"A")')
-        self.assertEqual(ws["AQ3"].value, "=SUM(AJ3:AP3)")
+        self.assertEqual(ws["AQ3"].value, "=SUM(AJ3,AL3:AP3)")
         self.assertTrue(any(
             rule.formula == ['D3="P"']
             and rule.dxf.fill.fgColor.rgb == "FFFFFFFF"

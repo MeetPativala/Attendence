@@ -457,7 +457,7 @@ def make_master(
             40: f'=COUNTIF({date_range},"H")*0.5',
             41: f'=COUNTIF({date_range},"HD")',
             42: f'=COUNTIF({date_range},"S")',
-            43: f"=SUM(AJ{row_number}:AP{row_number})",
+            43: f"=SUM(AJ{row_number},AL{row_number}:AP{row_number})",
         }
         for column, formula in summary_formulas.items():
             ws.cell(row_number, column).value = formula
