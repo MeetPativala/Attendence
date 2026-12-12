@@ -168,8 +168,10 @@ class AttendanceSalaryAppTests(unittest.TestCase):
             ws["AJ3"].value,
             '=COUNTIF(D3:AH3,"P")+0.5*(COUNTIF(D3:AH3,"H")+COUNTIF(D3:AH3,"HCL"))',
         )
+        self.assertEqual(ws["AJ3"].number_format, "0.##;[Red]-0.##;0")
         self.assertEqual(ws["AN3"].value, '=COUNTIF(D3:AH3,"H")*0.5')
         self.assertEqual(ws["AQ3"].value, "=SUM(AJ3,AL3:AM3,AO3:AP3)")
+        self.assertEqual(ws["AQ3"].number_format, "0.##;[Red]-0.##;0")
         self.assertEqual(wb.calculation.calcMode, "auto")
         self.assertTrue(wb.calculation.forceFullCalc)
 
@@ -291,9 +293,11 @@ class AttendanceSalaryAppTests(unittest.TestCase):
         ws["D3"] = "P"
 
         self.assertEqual(ws["AJ3"].value, '=COUNTIF(D3:AH3,"P")+0.5*(COUNTIF(D3:AH3,"H")+COUNTIF(D3:AH3,"HCL"))')
+        self.assertEqual(ws["AJ3"].number_format, "0.##;[Red]-0.##;0")
         self.assertEqual(ws["AN3"].value, '=COUNTIF(D3:AH3,"H")*0.5')
         self.assertEqual(ws["AK3"].value, '=COUNTIF(D3:AH3,"A")')
         self.assertEqual(ws["AQ3"].value, "=SUM(AJ3,AL3:AM3,AO3:AP3)")
+        self.assertEqual(ws["AQ3"].number_format, "0.##;[Red]-0.##;0")
         self.assertTrue(any(
             rule.formula == ['D3="P"']
             and rule.dxf.fill.fgColor.rgb == "FFFFFFFF"

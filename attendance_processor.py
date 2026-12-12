@@ -467,6 +467,8 @@ def make_master(
         }
         for column, formula in summary_formulas.items():
             ws.cell(row_number, column).value = formula
+        ws.cell(row_number, 36).number_format = "0.##;[Red]-0.##;0"
+        ws.cell(row_number, 43).number_format = "0.##;[Red]-0.##;0"
 
     if roster:
         first_date_column = get_column_letter(date_columns[0][0])
