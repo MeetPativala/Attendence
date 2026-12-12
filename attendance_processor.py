@@ -51,6 +51,7 @@ DEFAULT_ATTENDANCE_FILL = PatternFill("solid", fgColor="FFFFFFFF")
 LWP_FILL = PatternFill("solid", fgColor="FFFF0000")
 LEAVE_FILL = PatternFill("solid", fgColor="FF92D050")
 HALF_DAY_FILL = PatternFill("solid", fgColor="FFFFFF00")
+LATE_HALF_DAY_FILL = PatternFill("solid", fgColor="FFF4B084")
 HOLIDAY_FILL = PatternFill("solid", fgColor="FF00B0F0")
 SUNDAY_FILL = PatternFill("solid", fgColor="FFBFBFBF")
 ATTENDANCE_FILLS = {
@@ -392,6 +393,8 @@ def make_master(
 
         for work_date, presence_record in presence.get(employee_key, {}).items():
             marks[work_date] = presence_record.mark
+            if presence_record.mark == "H":
+                mark_fills[work_date] = LATE_HALF_DAY_FILL
         for (leave_employee, work_date), entries in leave_by_employee_day.items():
             if leave_employee == employee_key:
                 if work_date.weekday() == 6 or work_date in COMPANY_HOLIDAYS:
@@ -476,7 +479,6 @@ def make_master(
             "HCL": LEAVE_FILL,
             "SL": LEAVE_FILL,
             "HD": HOLIDAY_FILL,
-            "H": HALF_DAY_FILL,
             "S": SUNDAY_FILL,
         }
         first_attendance_cell = f"{first_date_column}{roster[0][0]}"

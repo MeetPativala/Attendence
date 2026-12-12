@@ -162,6 +162,13 @@ class AttendanceSalaryAppTests(unittest.TestCase):
         self.assertEqual(ws["G3"].value, "S")
         self.assertEqual(ws["W3"].value, "HD")
         self.assertEqual(ws["AL3"].value, '=COUNTIF(D3:AH3,"CL")+0.5*COUNTIF(D3:AH3,"HCL")')
+        self.assertEqual(ws["K3"].value, "H")
+        self.assertEqual(ws["K3"].fill.fgColor.rgb, "FFF4B084")
+        self.assertEqual(
+            ws["AJ3"].value,
+            '=COUNTIF(D3:AH3,"P")+0.5*(COUNTIF(D3:AH3,"H")+COUNTIF(D3:AH3,"HCL"))',
+        )
+        self.assertEqual(ws["AN3"].value, '=COUNTIF(D3:AH3,"H")*0.5')
         self.assertEqual(ws["AQ3"].value, "=SUM(AJ3,AL3:AM3,AO3:AP3)")
         self.assertEqual(wb.calculation.calcMode, "auto")
         self.assertTrue(wb.calculation.forceFullCalc)
@@ -284,6 +291,7 @@ class AttendanceSalaryAppTests(unittest.TestCase):
         ws["D3"] = "P"
 
         self.assertEqual(ws["AJ3"].value, '=COUNTIF(D3:AH3,"P")+0.5*(COUNTIF(D3:AH3,"H")+COUNTIF(D3:AH3,"HCL"))')
+        self.assertEqual(ws["AN3"].value, '=COUNTIF(D3:AH3,"H")*0.5')
         self.assertEqual(ws["AK3"].value, '=COUNTIF(D3:AH3,"A")')
         self.assertEqual(ws["AQ3"].value, "=SUM(AJ3,AL3:AM3,AO3:AP3)")
         self.assertTrue(any(
