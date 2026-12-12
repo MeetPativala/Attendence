@@ -103,6 +103,21 @@ class AttendanceSalaryAppTests(unittest.TestCase):
                          ["P", "P", "P", "H", "P"])
         self.assertEqual(employee[datetime(2026, 10, 9).date()].late_number, 0)
 
+    def test_only_1016_and_later_is_late(self):
+        wb = Workbook()
+        ws = wb.active
+        ws.append(["Sr. No.", "Emp Name", "Office In"])
+        ws.append([1, "Test Employee", datetime(2026, 10, 5, 10, 15, 59)])
+        ws.append([2, "Test Employee", datetime(2026, 10, 6, 10, 16)])
+        path = self.root / "late-boundary.xlsx"
+        wb.save(path)
+
+        employee = read_presence(path, (2026, 10))["test employee"]
+        at_101559 = employee[datetime(2026, 10, 5).date()]
+        at_1016 = employee[datetime(2026, 10, 6).date()]
+        self.assertEqual((at_101559.mark, at_101559.late_number), ("P", 0))
+        self.assertEqual((at_1016.mark, at_1016.late_number), ("P", 1))
+
     def test_leave_export_omits_pending_and_approved_cancellation_days(self):
         output = self.root / "leaves-output.xlsx"
         count = make_leaves(self.leaves_path, output, (2026, 10))

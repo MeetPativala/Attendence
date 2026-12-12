@@ -15,7 +15,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 
-LATE_CUTOFF = time(10, 15)
+LATE_CUTOFF = time(10, 16)
 LATE_MARK_EVERY = 4
 LEAVE_CODES = {
     "lwp": "LWP",
@@ -226,7 +226,7 @@ def read_presence(path: Path, month: tuple[int, int]) -> dict[str, dict[date, Pr
     ):
         late_number = 0
         mark = "P"
-        if office_in.time() > LATE_CUTOFF:
+        if office_in.time() >= LATE_CUTOFF:
             late_counts[employee_key] += 1
             late_number = late_counts[employee_key]
             if late_number % LATE_MARK_EVERY == 0:
